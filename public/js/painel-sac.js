@@ -232,8 +232,8 @@ function fmtHoras(mins) {
 }
 function stTMA(v){if(!v||v<=0)return'neutral';return v<=30?'ok':v<=35?'warn':'bad';}
 function stCSAT(v){if(!v||v<=0)return'neutral';return v>=95?'ok':v>=90?'warn':'bad';}
-// Meta do TMR Refab. (minutos): 49h (5 dias úteis de expediente) a partir de nov/2026; meses anteriores ficam com os 84h com que a RV foi paga.
-function metaRefabMin(){return (anoHoje*100+mesAtual+1)>=202611?49*60:84*60;}
+// Meta do TMR Refab. (minutos): 84h, a mesma no cartão e na RV, em todos os meses.
+function metaRefabMin(){return 84*60;}
 function stTMR(v){if(!v||v<=0)return'neutral';const m=metaRefabMin();return v<=m?'ok':v<=m*4/3?'warn':'bad';}   // atenção: até 1/3 acima da meta (como antes: 84h -> 112h)
 function stAudit(v){if(!v||v<=0)return'neutral';return v>=90?'ok':v>=80?'warn':'bad';}
 function bdg(s,t){const tx=t||(s==='ok'?'dentro da meta':s==='warn'?'atenção':s==='neutral'?'sem dados':'acima da meta');return `<span class="badge b-${s}"><i class="ti ${s==='ok'?'ti-check':s==='warn'?'ti-alert-triangle':s==='neutral'?'ti-minus':'ti-x'}" style="font-size:9px"></i>${tx}</span>`;}
@@ -531,7 +531,7 @@ function renderRV(ind) {
 
 // ── RV SAC (Nathalia, Francis, Iasmin) ───────────────────────
 // TMA <15→R$150 | 15-30→R$100 | >30→R$0
-// CSAT >95%→R$75 | Auditoria >90%→R$50 | TMR Refab <49h→R$50 (a partir de nov/2026; até outubro era <84h, ver metaRefabMin) | Máx R$325
+// CSAT >95%→R$75 | Auditoria >90%→R$50 | TMR Refab <84h→R$50 (ver metaRefabMin) | Máx R$325
 function renderRV_SAC(ind, block) {
   const tma      = ind.tma       || 0;
   const csat     = ind.csat      || 0;
