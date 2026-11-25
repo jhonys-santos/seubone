@@ -1486,6 +1486,9 @@
     `;
   }
 
+  // Hora (HH:MM, Brasília) em que o evento foi registrado no Hub: controle de quando cada comentário/ação aconteceu, sem depender do que a pessoa escreveu no texto.
+  const horaDoEvento = (quando) => { const m = /(\d{1,2}):(\d{2})/.exec(String(quando || '')); return m ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+
   async function carregarHistoricoTicket(rowIndex) {
     const box = document.getElementById('tkHistBox');
     if (!box) return;
@@ -1508,7 +1511,7 @@
         <div class="tk-hist-dot"></div>
         <div class="tk-hist-content">
           <div class="tk-hist-line"><b>${tkEsc(ev.acao)}</b>${ev.detalhe ? ' · ' + tkEsc(ev.detalhe) : ''}</div>
-          <div class="tk-hist-meta">${tkEsc(ev.usuario) || '—'}</div>
+          <div class="tk-hist-meta">${tkEsc(ev.usuario) || '—'}${horaDoEvento(ev.quando) ? ` · <span class="tk-hist-hora" title="${tkEsc(ev.quando)}">${horaDoEvento(ev.quando)}</span>` : ''}</div>
         </div>
       </div>`).join('')).join('');
     } catch (e) {
