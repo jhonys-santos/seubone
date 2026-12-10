@@ -159,6 +159,7 @@ async function carregar() {
             <div><div class="k">Modalidade</div>${p.Modalidade}</div>
             ${p.TipoEnvioAereo ? `<div><div class="k">Envio aéreo</div>${p.TipoEnvioAereo}${p.AeroportoRetirada ? ' · ' + p.AeroportoRetirada : ''}</div>` : ''}
             <div><div class="k">Inserido por</div>${p.InseridoPor}</div>
+            ${p.EditadoPor ? `<div><div class="k">Editado por</div>${p.EditadoPor}${p.EditadoEm ? ' às ' + formatarHora(p.EditadoEm) : ''}</div>` : ''}
           </div>
           <div class="pedido-links">
             <a class="link-btn" href="${p.LinkCRM}" target="_blank" rel="noopener"><i class="ti ti-external-link" aria-hidden="true"></i> Abrir Bitrix</a>
@@ -172,6 +173,7 @@ async function carregar() {
                  onclick="abrirImagem('https://drive.google.com/thumbnail?id=${p.OSImagemId}&sz=w1600')">
           ` : ''}
           <div class="pedido-actions">
+            ${window.PU_PODE_EDITAR ? `<a class="link-btn" href="/pedidos-urgentes/editar/${encodeURIComponent(p.ID)}"><i class="ti ti-pencil" aria-hidden="true"></i> Editar</a>` : ''}
             <button class="btn-dispatch" onclick="despachar('${p.ID}', '${p.OS}')"><i class="ti ti-truck-delivery" aria-hidden="true"></i> Despachar</button>
           </div>
         </div>`;

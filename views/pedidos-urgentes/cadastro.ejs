@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <%- include('../partials/head') %>
-<title>Cadastrar Pedido Urgente - SeuBoné</title>
+<title><%= edicao ? 'Editar' : 'Cadastrar' %> Pedido Urgente - SeuBoné</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/pedidos-urgentes.css">
 </head>
@@ -13,6 +13,12 @@
 
 <div class="pu-scope">
 <div class="pu-container">
+  <% if (edicao) { %>
+  <div class="pu-topbar">
+    <span class="pu-topbar-info">Editando o pedido <strong class="mono"><%= edicao.OS %></strong>, cadastrado por <%= edicao.InseridoPor %>. Só dá para editar enquanto não for despachado.</span>
+    <a class="pu-topbar-btn" href="/pedidos-urgentes/painel"><i class="ti ti-arrow-left" aria-hidden="true"></i> Voltar ao painel</a>
+  </div>
+  <% } %>
   <div class="card">
     <label>Ordem de Serviço (OS) *</label>
     <input type="text" id="os" placeholder="Ex: OS-48213" required>
@@ -78,21 +84,21 @@
       </div>
     </div>
 
-    <label>OS (Imagem, opcional)</label>
+    <label>OS (Imagem, opcional)<% if (edicao && edicao.OSImagemId) { %> <small class="pu-atual">(já tem imagem; envie um arquivo novo só se for trocar)</small><% } %></label>
     <input type="file" id="osImagem" accept="image/*" onchange="previewOsImagem()">
     <img id="previewOsImagem" style="display:none; margin-top:10px; max-width:160px; border-radius:8px; border:1px solid var(--border);">
 
-    <label>Minuta (PDF, opcional)</label>
+    <label>Minuta (PDF, opcional)<% if (edicao && edicao.ManifestoLink) { %> <small class="pu-atual">(já tem minuta; envie um arquivo novo só se for trocar)</small><% } %></label>
     <input type="file" id="manifesto" accept="application/pdf">
 
-    <label>Nota fiscal (PDF, opcional)</label>
+    <label>Nota fiscal (PDF, opcional)<% if (edicao && edicao.NotaFiscalLink) { %> <small class="pu-atual">(já tem nota fiscal; envie um arquivo novo só se for trocar)</small><% } %></label>
     <input type="file" id="notaFiscal" accept="application/pdf">
 
     <label>Observação (opcional)</label>
     <textarea id="observacao" rows="3" placeholder="Situação fora do padrão que o estoque precisa saber antes de despachar"></textarea>
 
-    <div style="font-size:12px;color:var(--text-muted);margin-top:16px;display:flex;align-items:center;gap:6px;"><i class="ti ti-user-circle" aria-hidden="true"></i> Cadastrando como <strong style="color:var(--text)"><%= usuario.nome %></strong></div>
-    <button class="btn-primary" id="btnEnviar" onclick="enviar()"><i class="ti ti-send" aria-hidden="true"></i> Cadastrar pedido</button>
+    <div style="font-size:12px;color:var(--text-muted);margin-top:16px;display:flex;align-items:center;gap:6px;"><i class="ti ti-user-circle" aria-hidden="true"></i> <%= edicao ? 'Editando' : 'Cadastrando' %> como <strong style="color:var(--text)"><%= usuario.nome %></strong></div>
+    <button class="btn-primary" id="btnEnviar" onclick="enviar()"><i class="ti ti-<%= edicao ? 'device-floppy' : 'send' %>" aria-hidden="true"></i> <%= edicao ? 'Salvar alterações' : 'Cadastrar pedido' %></button>
 
     <div class="msg" id="msg"></div>
   </div>
@@ -102,6 +108,7 @@
 </div>
 </div>
 
-<script src="/js/pedidos-urgentes-cadastro.js"></script>
+<% if (edicao) { %><script>window.PU_EDICAO = <%- JSON.stringify(edicao).replace(/</g, '\\u003c') %>;</script><% } %>
+<script src="/js/pedidos-urgentes-cadastro.js?v=<%= appVersion %>"></script>
 </body>
 </html>

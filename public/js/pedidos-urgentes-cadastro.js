@@ -43,12 +43,41 @@ tipoEnvioAereoEl.addEventListener('change', () => {
   if (!isRetirada) aeroportoEl.value = '';
 });
 
+// Edição: o servidor manda o pedido em window.PU_EDICAO; preenche o formulário com ele.
+const EDICAO = window.PU_EDICAO || null;
+if (EDICAO) {
+  const pad = n => String(n).padStart(2, '0');
+  const set = (id, v) => { document.getElementById(id).value = v || ''; };
+  set('os', EDICAO.OS); set('cliente', EDICAO.Cliente); set('linkCrm', EDICAO.LinkCRM); set('transportadora', EDICAO.Transportadora);
+  set('observacao', EDICAO.Observacao);
+  // Modalidade fora da lista (texto antigo da planilha) entra como opção para não se perder
+  if (EDICAO.Modalidade && !Array.from(modalidadeEl.options).some(o => o.value === EDICAO.Modalidade)) modalidadeEl.add(new Option(EDICAO.Modalidade, EDICAO.Modalidade));
+  modalidadeEl.value = EDICAO.Modalidade || '';
+  modalidadeEl.dispatchEvent(new Event('change'));
+  if (EDICAO.Modalidade === 'Aéreo') {
+    tipoEnvioAereoEl.value = EDICAO.TipoEnvioAereo || '';
+    tipoEnvioAereoEl.dispatchEvent(new Event('change'));
+    aeroportoEl.value = EDICAO.AeroportoRetirada || '';
+  }
+  if (EDICAO.Prazo) {
+    const d = new Date(EDICAO.Prazo);
+    document.getElementById('prazo').value = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  if (EDICAO.OSImagemId) {
+    const img = document.getElementById('previewOsImagem');
+    img.src = `https://drive.google.com/thumbnail?id=${encodeURIComponent(EDICAO.OSImagemId)}&sz=w300`;
+    img.style.display = 'block';
+  }
+}
+
 function previewOsImagem() {
   const file = document.getElementById('osImagem').files[0];
   const img = document.getElementById('previewOsImagem');
   if (file) {
     img.src = URL.createObjectURL(file);
     img.style.display = 'block';
+  } else if (EDICAO && EDICAO.OSImagemId) {
+    img.src = `https://drive.google.com/thumbnail?id=${encodeURIComponent(EDICAO.OSImagemId)}&sz=w300`;
   } else {
     img.style.display = 'none';
   }
@@ -91,7 +120,7 @@ async function enviar() {
 
   const btn = document.getElementById('btnEnviar');
   btn.disabled = true;
-  btn.textContent = 'Enviando...';
+  btn.textContent = EDICAO ? 'Salvando...' : 'Enviando...';
 
   const payload = {
     os, cliente, linkCrm, transportadora, modalidade,
@@ -119,14 +148,19 @@ async function enviar() {
       payload.notaFiscalNome = notaFiscalInput.files[0].name;
     }
 
-    const resp = await fetch('/pedidos-urgentes/api/create', {
+    if (EDICAO) payload.id = EDICAO.ID;
+    const resp = await fetch(EDICAO ? '/pedidos-urgentes/api/editar' : '/pedidos-urgentes/api/create', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
     const data = await resp.json();
 
-    if (data.ok) {
+    if (data.ok && EDICAO) {
+      msg.textContent = `Pedido ${os} atualizado. O estoque já vê as alterações no painel.`;
+      msg.classList.add('ok');
+      setTimeout(() => { window.location.href = '/pedidos-urgentes/painel'; }, 1200);
+    } else if (data.ok) {
       msg.textContent = `Pedido ${os} cadastrado. O estoque já está vendo na fila.`;
       msg.classList.add('ok');
       ['os','cliente','linkCrm','transportadora'].forEach(id => document.getElementById(id).value = '');
@@ -143,10 +177,10 @@ async function enviar() {
       throw new Error(data.erro || 'Erro desconhecido');
     }
   } catch (err) {
-    msg.textContent = 'Erro ao cadastrar: ' + err.message;
+    msg.textContent = (EDICAO ? 'Erro ao salvar: ' : 'Erro ao cadastrar: ') + err.message;
     msg.classList.add('err');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Cadastrar pedido';
+    btn.textContent = EDICAO ? 'Salvar alterações' : 'Cadastrar pedido';
   }
 }

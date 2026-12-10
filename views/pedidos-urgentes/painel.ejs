@@ -57,6 +57,7 @@
 
 <audio id="somAlerta" src="/audio/alerta.mp3" preload="auto"></audio>
 
-<script src="/js/pedidos-urgentes-painel.js"></script>
+<script>window.PU_PODE_EDITAR = <%= typeof podeEditar !== 'undefined' && podeEditar ? 'true' : 'false' %>;</script>
+<script src="/js/pedidos-urgentes-painel.js?v=<%= appVersion %>"></script>
 </body>
 </html>

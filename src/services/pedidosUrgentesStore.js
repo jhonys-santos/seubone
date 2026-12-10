@@ -17,4 +17,10 @@ Object.keys(planilha).forEach((nome) => {
   store[nome] = (...args) => (usaBanco() ? banco[nome](...args) : planilha[nome](...args));
 });
 
+// Edição só existe no banco (a planilha antiga não tem essa ação).
+const SEM_EDICAO = 'A edição de pedidos só funciona com os Pedidos Urgentes no banco (PEDIDOS_URGENTES_BACKEND=db).';
+store.edicaoDisponivel = usaBanco;
+store.obter = (id) => (usaBanco() ? banco.obter(id) : Promise.resolve(null));
+store.editar = (b) => (usaBanco() ? banco.editar(b) : Promise.resolve({ ok: false, erro: SEM_EDICAO }));
+
 module.exports = store;

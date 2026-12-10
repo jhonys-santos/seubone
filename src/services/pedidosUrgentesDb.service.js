@@ -11,7 +11,8 @@ const iso = (col) => `coalesce(to_char(${col} at time zone 'UTC', ${ISO_UTC}), '
 const COLUNAS = `id as "ID", os as "OS", cliente as "Cliente", link_crm as "LinkCRM", transportadora as "Transportadora", modalidade as "Modalidade",
   tipo_envio_aereo as "TipoEnvioAereo", aeroporto_retirada as "AeroportoRetirada", os_imagem_id as "OSImagemId", manifesto_link as "ManifestoLink",
   nota_fiscal_link as "NotaFiscalLink", observacao as "Observacao", ${iso('prazo')} as "Prazo", status as "Status", inserido_por as "InseridoPor",
-  ${iso('inserido_em')} as "InseridoEm", despachado_por as "DespachadoPor", ${iso('despachado_em')} as "DespachadoEm"`;
+  ${iso('inserido_em')} as "InseridoEm", despachado_por as "DespachadoPor", ${iso('despachado_em')} as "DespachadoEm",
+  editado_por as "EditadoPor", ${iso('editado_em')} as "EditadoEm"`;
 
 const diaValido = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(str(v).trim()) ? str(v).trim() : null);
 
@@ -72,6 +73,49 @@ async function criar(body) {
   }
 }
 
+/** Um pedido pelo id (para a tela de edição). null se não existir. */
+async function obter(id) {
+  const r = await db.query(`select ${COLUNAS} from pedidos_urgentes where id = $1`, [str(id)]);
+  return r.rows[0] || null;
+}
+
+/**
+ * Edita um pedido que AINDA NÃO foi despachado. Arquivo novo substitui o antigo; sem arquivo novo, o link atual fica.
+ * O "where status = 'Pendente'" garante que, se o estoque despachar no meio da edição, nada é alterado.
+ */
+async function editar(body) {
+  const b = body || {};
+  try {
+    const atual = await obter(b.id);
+    if (!atual) return { ok: false, erro: 'pedido não encontrado' };
+    if (atual.Status !== 'Pendente') return { ok: false, erro: 'este pedido já foi despachado e não pode mais ser editado' };
+    let links = { manifestoLink: atual.ManifestoLink, notaFiscalLink: atual.NotaFiscalLink, osImagemId: atual.OSImagemId };
+    const temArquivo = (b.manifestoBase64 && b.manifestoNome) || (b.notaFiscalBase64 && b.notaFiscalNome) || (b.osImagemBase64 && b.osImagemNome);
+    if (temArquivo) {
+      const r = await uploader({
+        manifestoBase64: b.manifestoBase64, manifestoNome: b.manifestoNome,
+        notaFiscalBase64: b.notaFiscalBase64, notaFiscalNome: b.notaFiscalNome,
+        osImagemBase64: b.osImagemBase64, osImagemNome: b.osImagemNome, osImagemTipo: b.osImagemTipo,
+      });
+      if (str(r.manifestoLink)) links.manifestoLink = str(r.manifestoLink);
+      if (str(r.notaFiscalLink)) links.notaFiscalLink = str(r.notaFiscalLink);
+      if (str(r.osImagemId)) links.osImagemId = str(r.osImagemId);
+    }
+    const r = await db.query(
+      `update pedidos_urgentes set os = $2, cliente = $3, link_crm = $4, transportadora = $5, modalidade = $6, tipo_envio_aereo = $7,
+         aeroporto_retirada = $8, os_imagem_id = $9, manifesto_link = $10, nota_fiscal_link = $11, observacao = $12, prazo = $13::timestamptz,
+         editado_por = $14, editado_em = now()
+       where id = $1 and status = 'Pendente'`,
+      [str(b.id), str(b.os), str(b.cliente), str(b.linkCrm), str(b.transportadora), str(b.modalidade), str(b.tipoEnvioAereo), str(b.aeroporto),
+        links.osImagemId, links.manifestoLink, links.notaFiscalLink, str(b.observacao), instante(b.prazo), str(b.editadoPor)],
+    );
+    if (!r.rowCount) return { ok: false, erro: 'este pedido acabou de ser despachado e não pode mais ser editado' };
+    return { ok: true, id: str(b.id) };
+  } catch (e) {
+    return { ok: false, erro: (e && e.message) || String(e) };
+  }
+}
+
 async function despachar(body) {
   const b = body || {};
   try {
@@ -85,4 +129,4 @@ async function despachar(body) {
   }
 }
 
-module.exports = { listar, criar, despachar, definirUploader };
+module.exports = { listar, criar, despachar, obter, editar, definirUploader };
