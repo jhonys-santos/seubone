@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<%- include('../partials/head') %>
+<title>Coleta Correios - SeuBoné</title>
+<link rel="stylesheet" href="/css/emissao-correios.css?v=<%= appVersion %>">
+</head>
+<body>
+<div class="app-shell">
+<%- include('../partials/sidebar') %>
+<div class="app-main">
+
+<div class="ec-scope ec-largo">
+
+  <div class="ec-header">
+    <p class="ec-sobretitulo">Correios · contrato SeuBoné</p>
+    <div class="ec-topo">
+      <h1><i class="ti ti-truck-loading" aria-hidden="true"></i> Coleta</h1>
+      <a class="ec-secundario" href="/emissao-correios/historico">Histórico de etiquetas</a>
+    </div>
+    <p class="ec-lede">Peça para o carteiro buscar os volumes na expedição, acompanhe o que foi coletado e cancele quando precisar. O pedido vai direto para os Correios.</p>
+  </div>
+
+  <p class="ec-aviso" id="ecCConfig" style="display:none"></p>
+
+  <div class="ec-colunas">
+    <form class="ec-form" id="ecCForm" novalidate>
+      <h2 class="ec-h2">Pedir coleta</h2>
+
+      <fieldset class="ec-grupo">
+        <legend>Quando</legend>
+        <div class="ec-opcoes" id="ecCDatas" role="radiogroup" aria-label="Dia da coleta"></div>
+        <p class="ec-dica ec-dicaSolta" id="ecCDicaData"></p>
+        <div class="ec-linha2">
+          <label class="ec-campo"><span>A partir de</span><input id="ecCHoraIni" type="time" value="08:00" step="900"></label>
+          <label class="ec-campo"><span>Até</span><input id="ecCHoraFim" type="time" value="17:00" step="900"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="ec-grupo">
+        <legend>O que será coletado</legend>
+        <div class="ec-linha2">
+          <label class="ec-campo"><span>Volumes <small>(caixas)</small></span><input id="ecCQtde" type="number" min="1" max="99999" inputmode="numeric" required></label>
+          <label class="ec-campo"><span>Peso total previsto <small>(kg, arredonda para cima)</small></span><input id="ecCPeso" type="text" inputmode="decimal" placeholder="Ex.: 12,5" required></label>
+        </div>
+        <p class="ec-dica ec-dicaSolta" id="ecCSugestao"></p>
+      </fieldset>
+
+      <fieldset class="ec-grupo">
+        <legend>Quem entrega ao carteiro</legend>
+        <div class="ec-linha2">
+          <label class="ec-campo"><span>Nome</span><input id="ecCContato" type="text" maxlength="80" autocomplete="name" required></label>
+          <label class="ec-campo"><span>Telefone com DDD</span><input id="ecCTelefone" type="tel" maxlength="16" placeholder="(84) 99999-9999" autocomplete="tel" required></label>
+        </div>
+      </fieldset>
+
+      <details class="ec-detalhes">
+        <summary>Local da coleta: <span id="ecCEndResumo"></span></summary>
+        <div class="ec-grupo ec-grupoEnd">
+          <div class="ec-linhaEnd">
+            <label class="ec-campo"><span>CEP</span><input id="ecCCep" type="text" inputmode="numeric" maxlength="9"></label>
+            <label class="ec-campo"><span>Rua</span><input id="ecCRua" type="text" maxlength="150"></label>
+            <label class="ec-campo"><span>Número</span><input id="ecCNumero" type="text" maxlength="10"></label>
+          </div>
+          <div class="ec-linha2">
+            <label class="ec-campo"><span>Bairro</span><input id="ecCBairro" type="text" maxlength="100"></label>
+            <label class="ec-campo"><span>Complemento</span><input id="ecCComplemento" type="text" maxlength="100" placeholder="Ex.: Expedição, portão lateral"></label>
+          </div>
+        </div>
+      </details>
+
+      <label class="ec-campo"><span>Observação interna <small>(só no hub)</small></span><input id="ecCObs" type="text" maxlength="300" placeholder="Ex.: pedidos da Black Friday"></label>
+
+      <p class="ec-erro" id="ecCErro" role="alert" style="display:none"></p>
+
+      <div class="ec-revisao" id="ecCRevisao" hidden>
+        <h3 class="ec-h3">Confira antes de pedir</h3>
+        <dl class="ec-resumo" id="ecCResumo"></dl>
+        <p class="ec-dica ec-dicaSolta">Ao confirmar, o pedido vai para os Correios na hora. Dá para cancelar depois na lista ao lado.</p>
+      </div>
+
+      <div class="ec-acoes">
+        <button type="submit" class="ec-botao" id="ecCRevisar">Revisar pedido</button>
+        <button type="button" class="ec-botao" id="ecCConfirmar" hidden>Confirmar coleta</button>
+        <button type="button" class="ec-secundario" id="ecCVoltar" hidden>Corrigir</button>
+      </div>
+      <div class="ec-sucesso" id="ecCSucesso" role="status" hidden></div>
+    </form>
+
+    <section class="ec-lista" aria-labelledby="ecCListaTitulo">
+      <div class="ec-topo">
+        <h2 class="ec-h2" id="ecCListaTitulo">Coletas</h2>
+        <div class="ec-atalhos" role="group" aria-label="Período">
+          <button type="button" class="ec-atalho" data-dias="7" aria-pressed="true">7 dias</button>
+          <button type="button" class="ec-atalho" data-dias="30" aria-pressed="false">30 dias</button>
+          <button type="button" class="ec-atalho" data-dias="90" aria-pressed="false">90 dias</button>
+        </div>
+      </div>
+      <p class="ec-aviso" id="ecCAvisoLista" style="display:none"></p>
+      <div class="ec-tabela">
+        <table>
+          <thead>
+            <tr><th>Solicitação</th><th>Dia e horário</th><th class="ec-num">Volumes</th><th>Situação</th><th>Pedido por</th><th><span class="ec-sr">Ações</span></th></tr>
+          </thead>
+          <tbody id="ecCCorpo"><tr><td colspan="6" class="ec-vazio">Carregando…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="ec-modal" id="ecCModal" hidden>
+    <div class="ec-modalCaixa" role="dialog" aria-modal="true" aria-labelledby="ecCModalTitulo">
+      <div class="ec-modalTopo">
+        <h2 id="ecCModalTitulo" class="ec-h2">Coleta</h2>
+        <button type="button" class="ec-fechar" id="ecCModalFechar" aria-label="Fechar">✕</button>
+      </div>
+      <div id="ecCModalCorpo" class="ec-consulta"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<script src="/js/emissao-correios-coleta.js?v=<%= appVersion %>"></script>
+</body>
+</html>

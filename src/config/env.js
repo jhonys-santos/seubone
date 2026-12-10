@@ -167,6 +167,13 @@ module.exports = {
   correiosContrato: required('CORREIOS_CONTRATO', ''),
   correiosDr: required('CORREIOS_DR', ''),
   correiosCepOrigemPadrao: required('CORREIOS_CEP_ORIGEM_PADRAO', ''),
+  // Coleta dos Correios (API 575 Coleta Interativa, mesma credencial acima). 'on' mostra a aba Coleta em Emissão Correios; padrão desligado.
+  // Só funciona depois que os Correios liberarem a API 575 no contrato. E-mail de contato é obrigatório no pedido.
+  correiosColeta: required('CORREIOS_COLETA', 'off'),
+  correiosColetaEmail: required('CORREIOS_COLETA_EMAIL', ''),
+  // Código do serviço de coleta do contrato (opcional: sem ele os Correios usam o padrão). Motivo de cancelamento: código que os Correios aceitam.
+  correiosColetaServico: required('CORREIOS_COLETA_SERVICO', ''),
+  correiosColetaMotivoCancelamento: required('CORREIOS_COLETA_MOTIVO_CANCELAMENTO', ''),
 
   // Manifesto (notas fiscais) — API do setor de cobranças, consultada ao
   // vivo a cada busca (sem persistência própria no hub). Autentica via

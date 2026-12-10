@@ -2,8 +2,9 @@ const express = require('express');
 const { requireAuth, requirePainel } = require('../middleware/auth');
 const env = require('../config/env');
 const {
-  previa, emitir, consultar, cancelar, baixarEtiqueta, baixarEtiquetas, consultaCompleta, ErroEtiqueta, LAYOUTS, MAX_CAIXAS, STATUS_HISTORICO,
+  previa, emitir, consultar, cancelar, baixarEtiqueta, baixarEtiquetas, consultaCompleta, ErroEtiqueta, LAYOUTS, MAX_CAIXAS, STATUS_HISTORICO, REMETENTE,
 } = require('../services/correiosEtiqueta.service');
+const coleta = require('../services/correiosColeta.service');
 const emissoes = require('../services/correiosEmissoes.service');
 const { montarHistorico } = require('../services/correiosHistorico.service');
 
@@ -76,6 +77,77 @@ router.get('/api/consulta', async (req, res) => {
   } catch (e) {
     respostaDeErro(res, e);
   }
+});
+
+// ─── Coleta (API 575 Coleta Interativa). Só existe com CORREIOS_COLETA=on ───
+const coletaLigada = () => String(env.correiosColeta || '').trim().toLowerCase() === 'on';
+function exigirColeta(req, res, next) {
+  if (coletaLigada()) return next();
+  if (req.path.startsWith('/api/')) return res.status(404).json({ erro: 'Coleta desligada', tipo: 'NAO_ENCONTRADA' });
+  return res.status(404).render('erro', { titulo: 'Página não encontrada', mensagem: 'A Coleta dos Correios ainda não está ligada.' });
+}
+const dataIso = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
+
+router.get('/coleta', exigirColeta, (req, res) => {
+  res.render('emissao-correios/coleta');
+});
+
+// Datas que podem ser pedidas agora, endereço padrão da expedição e o que falta configurar.
+router.get('/api/coleta/config', exigirColeta, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    datas: coleta.datasPermitidas(),
+    endereco: { nome: 'SeuBoné Expedição', ...REMETENTE.endereco, cep: env.correiosCepOrigemPadrao || REMETENTE.endereco.cep, complemento: '' },
+    faltaEmail: !env.correiosColetaEmail,
+    podeCancelar: !!env.correiosColetaMotivoCancelamento,
+  });
+});
+
+// Valida e mostra o resumo. NÃO chama os Correios.
+router.post('/api/coleta/previa', exigirColeta, (req, res) => {
+  try { res.json(coleta.montarSolicitacao(req.body || {}, env).resumo); } catch (e) { respostaDeErro(res, e); }
+});
+
+// Cria a solicitação de coleta nos Correios (pedido REAL).
+router.post('/api/coleta', exigirColeta, async (req, res) => {
+  try {
+    const r = await coleta.solicitar(req.body || {}, env, req.session.user);
+    console.info('[correios-coleta] solicitada', r.idSolicitacao, r.idColetas.join(','), r.resumo.tipo, r.resumo.data, '- por', req.session.user.slug);
+    res.json(r);
+  } catch (e) { respostaDeErro(res, e); }
+});
+
+router.get('/api/coleta/lista', exigirColeta, async (req, res) => {
+  try {
+    const de = dataIso(req.query.de), ate = dataIso(req.query.ate);
+    if (!de || !ate) throw new ErroEtiqueta('VALIDACAO', 'Informe o período (AAAA-MM-DD)');
+    if (de > ate) throw new ErroEtiqueta('VALIDACAO', 'A data inicial é depois da final');
+    res.set('Cache-Control', 'no-store');
+    res.json(await coleta.listar({ de, ate }, env));
+  } catch (e) { respostaDeErro(res, e); }
+});
+
+router.get('/api/coleta/objeto/:codigo', exigirColeta, async (req, res) => {
+  try { res.json({ coletas: await coleta.coletaDoObjeto(req.params.codigo, env) }); } catch (e) { respostaDeErro(res, e); }
+});
+
+router.get('/api/coleta/abrangencia', exigirColeta, async (req, res) => {
+  try { res.json(await coleta.abrangencia(req.query.cep, env)); } catch (e) { respostaDeErro(res, e); }
+});
+
+router.get('/api/coleta/:idSolicitacao', exigirColeta, async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await coleta.detalhe(req.params.idSolicitacao, env));
+  } catch (e) { respostaDeErro(res, e); }
+});
+
+router.post('/api/coleta/:idSolicitacao/cancelar', exigirColeta, async (req, res) => {
+  try {
+    const r = await coleta.cancelar({ idSolicitacao: req.params.idSolicitacao, justificativa: (req.body || {}).justificativa }, env, req.session.user);
+    console.info('[correios-coleta] cancelada', r.idSolicitacao, '- por', req.session.user.slug);
+    res.json(r);
+  } catch (e) { respostaDeErro(res, e); }
 });
 
 // POST /emissao-correios/api/previa — monta e valida o envio a partir do

@@ -18,6 +18,8 @@
 // "tituloPorRole" troca o texto exibido na sidebar/aba do navegador pra
 // quem tem aquele papel específico, sem mudar o painel em si (ex: gestor
 // vê "Indicadores Individuais" em vez de "Meus Indicadores").
+const env = require('./env');
+
 module.exports = [
   {
     chave: 'painel-sac', titulo: 'Meus Indicadores', tituloPorRole: { gestor: 'Indicadores Individuais' }, descricao: 'Indicadores pessoais, escala e sugestões',
@@ -112,6 +114,8 @@ module.exports = [
     subpaginas: [
       { titulo: 'Emitir etiqueta', url: '/emissao-correios', icone: 'ti-tag' },
       { titulo: 'Histórico', url: '/emissao-correios/historico', icone: 'ti-history' },
+      // Coleta só aparece com CORREIOS_COLETA=on (a variável é lida quando o servidor sobe; o Render reinicia ao mudar variável)
+      ...(String(env.correiosColeta || '').trim().toLowerCase() === 'on' ? [{ titulo: 'Coleta', url: '/emissao-correios/coleta', icone: 'ti-truck-loading' }] : []),
     ],
   },
   {
