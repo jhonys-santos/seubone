@@ -5,6 +5,7 @@ const {
   previa, emitir, consultar, cancelar, baixarEtiqueta, baixarEtiquetas, consultaCompleta, ErroEtiqueta, LAYOUTS, MAX_CAIXAS, STATUS_HISTORICO, REMETENTE,
 } = require('../services/correiosEtiqueta.service');
 const coleta = require('../services/correiosColeta.service');
+const reversa = require('../services/correiosReversa.service');
 const emissoes = require('../services/correiosEmissoes.service');
 const { montarHistorico } = require('../services/correiosHistorico.service');
 
@@ -146,6 +147,66 @@ router.post('/api/coleta/:idSolicitacao/cancelar', exigirColeta, async (req, res
   try {
     const r = await coleta.cancelar({ idSolicitacao: req.params.idSolicitacao, justificativa: (req.body || {}).justificativa }, env, req.session.user);
     console.info('[correios-coleta] cancelada', r.idSolicitacao, '- por', req.session.user.slug);
+    res.json(r);
+  } catch (e) { respostaDeErro(res, e); }
+});
+
+// ─── Devolução / troca (logística reversa na pré-postagem). Só existe com CORREIOS_REVERSA=on ───
+const reversaLigada = () => String(env.correiosReversa || '').trim().toLowerCase() === 'on';
+function exigirReversa(req, res, next) {
+  if (reversaLigada()) return next();
+  if (req.path.startsWith('/api/')) return res.status(404).json({ erro: 'Devolução / troca desligada', tipo: 'NAO_ENCONTRADA' });
+  return res.status(404).render('erro', { titulo: 'Página não encontrada', mensagem: 'A Devolução / troca dos Correios ainda não está ligada.' });
+}
+
+router.get('/reversa', exigirReversa, (req, res) => {
+  res.render('emissao-correios/reversa', { motivos: reversa.MOTIVOS, validadePadrao: reversa.VALIDADE_PADRAO_DIAS, validadeMax: reversa.VALIDADE_MAX_DIAS });
+});
+
+// Dados do cliente a partir do código de rastreio do envio original (só consulta).
+router.get('/api/reversa/origem', exigirReversa, async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await reversa.buscarOrigem(req.query.codigo, env));
+  } catch (e) { respostaDeErro(res, e); }
+});
+
+// Valida e mostra o resumo. NÃO chama os Correios.
+router.post('/api/reversa/previa', exigirReversa, (req, res) => {
+  try { res.json(reversa.montar(req.body || {}, env).resumo); } catch (e) { respostaDeErro(res, e); }
+});
+
+// Gera a autorização de postagem reversa (objeto REAL no contrato).
+router.post('/api/reversa', exigirReversa, async (req, res) => {
+  try {
+    const r = await reversa.gerar(req.body || {}, env, req.session.user);
+    console.info('[correios-reversa] gerada', r.id, r.codigoObjeto || '', r.eticket || '', r.resumo.servico, '- por', req.session.user.slug);
+    res.json(r);
+  } catch (e) { respostaDeErro(res, e); }
+});
+
+router.get('/api/reversa/lista', exigirReversa, async (req, res) => {
+  try {
+    const de = dataIso(req.query.de), ate = dataIso(req.query.ate);
+    if (!de || !ate) throw new ErroEtiqueta('VALIDACAO', 'Informe o período (AAAA-MM-DD)');
+    if (de > ate) throw new ErroEtiqueta('VALIDACAO', 'A data inicial é depois da final');
+    res.set('Cache-Control', 'no-store');
+    res.json(await reversa.listar({ de, ate }, env));
+  } catch (e) { respostaDeErro(res, e); }
+});
+
+router.post('/api/reversa/:id/cancelar', exigirReversa, async (req, res) => {
+  try {
+    const r = await reversa.cancelar(req.params.id, env, req.session.user);
+    console.info('[correios-reversa] cancelada', r.id, r.status, '- por', req.session.user.slug);
+    res.json(r);
+  } catch (e) { respostaDeErro(res, e); }
+});
+
+router.post('/api/reversa/:id/prorrogar', exigirReversa, async (req, res) => {
+  try {
+    const r = await reversa.prorrogar(req.params.id, (req.body || {}).dias, env);
+    console.info('[correios-reversa] prorrogada', r.id, 'até', r.validade, '- por', req.session.user.slug);
     res.json(r);
   } catch (e) { respostaDeErro(res, e); }
 });

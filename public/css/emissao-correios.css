@@ -185,3 +185,11 @@
 @media (max-width: 1280px) { .ec-colunas { grid-template-columns: 1fr; } }
 #ecCForm .ec-linha2 { align-items: end; }
 .ec-scope [hidden] { display: none !important; }
+
+/* Devolução / troca (Emissão Correios > Devolução / troca) */
+.ec-linhaBuscaIda { display: flex; gap: 10px; align-items: flex-end; }
+.ec-linhaBuscaIda .ec-campo { flex: 1 1 auto; }
+.ec-linha3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
+.ec-sucesso p { margin: 0 0 10px; }
+#ecRForm .ec-linha2, #ecRForm .ec-linha4, #ecRForm .ec-linhaEnd, #ecRForm .ec-linhaEnd2, #ecRForm .ec-linhaItem { align-items: end; }
+@media (max-width: 640px) { .ec-linha4, .ec-linhaEnd, .ec-linhaEnd2, .ec-linhaItem, .ec-linha3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

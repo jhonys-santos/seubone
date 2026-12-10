@@ -116,6 +116,7 @@ module.exports = [
       { titulo: 'Histórico', url: '/emissao-correios/historico', icone: 'ti-history' },
       // Coleta só aparece com CORREIOS_COLETA=on (a variável é lida quando o servidor sobe; o Render reinicia ao mudar variável)
       ...(String(env.correiosColeta || '').trim().toLowerCase() === 'on' ? [{ titulo: 'Coleta', url: '/emissao-correios/coleta', icone: 'ti-truck-loading' }] : []),
+      ...(String(env.correiosReversa || '').trim().toLowerCase() === 'on' ? [{ titulo: 'Devolução / troca', url: '/emissao-correios/reversa', icone: 'ti-arrow-back-up' }] : []),
     ],
   },
   {

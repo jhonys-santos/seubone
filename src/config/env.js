@@ -174,6 +174,8 @@ module.exports = {
   // Código do serviço de coleta do contrato (opcional: sem ele os Correios usam o padrão). Motivo de cancelamento: código que os Correios aceitam.
   correiosColetaServico: required('CORREIOS_COLETA_SERVICO', ''),
   correiosColetaMotivoCancelamento: required('CORREIOS_COLETA_MOTIVO_CANCELAMENTO', ''),
+  // Logística reversa (Emissão Correios > Devolução / troca): pré-postagem com logisticaReversa = S, mesma API já liberada. 'on' mostra a aba; padrão desligado.
+  correiosReversa: required('CORREIOS_REVERSA', 'off'),
 
   // Manifesto (notas fiscais) — API do setor de cobranças, consultada ao
   // vivo a cada busca (sem persistência própria no hub). Autentica via

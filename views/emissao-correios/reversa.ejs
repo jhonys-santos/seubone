@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<%- include('../partials/head') %>
+<title>Devolução / troca Correios - SeuBoné</title>
+<link rel="stylesheet" href="/css/emissao-correios.css?v=<%= appVersion %>">
+</head>
+<body>
+<div class="app-shell">
+<%- include('../partials/sidebar') %>
+<div class="app-main">
+
+<div class="ec-scope ec-largo">
+
+  <div class="ec-header">
+    <p class="ec-sobretitulo">Correios · contrato SeuBoné</p>
+    <div class="ec-topo">
+      <h1><i class="ti ti-arrow-back-up" aria-hidden="true"></i> Devolução / troca</h1>
+      <a class="ec-secundario" href="/emissao-correios/historico">Histórico de etiquetas</a>
+    </div>
+    <p class="ec-lede">Gera a autorização para o cliente devolver o pedido pelos Correios, sem pagar nada. Ele recebe o código por e-mail e leva o pacote a qualquer agência até a data de validade. O contrato só é cobrado se o cliente postar.</p>
+  </div>
+
+  <div class="ec-colunas">
+    <form class="ec-form" id="ecRForm" novalidate>
+      <h2 class="ec-h2">Nova autorização</h2>
+
+      <fieldset class="ec-grupo">
+        <legend>Envio original <small>(preenche o cliente sozinho)</small></legend>
+        <div class="ec-linhaBuscaIda">
+          <label class="ec-campo"><span>Código de rastreio do envio</span><input id="ecRIda" type="text" maxlength="15" placeholder="AB123456789BR" autocomplete="off"></label>
+          <button type="button" class="ec-secundario" id="ecRBuscar">Buscar</button>
+        </div>
+        <p class="ec-dica ec-dicaSolta" id="ecRIdaInfo">Sem o código (ou envio com mais de 120 dias), preencha os dados do cliente à mão.</p>
+      </fieldset>
+
+      <fieldset class="ec-grupo">
+        <legend>Cliente <small>(quem devolve)</small></legend>
+        <div class="ec-linha2">
+          <label class="ec-campo"><span>Nome</span><input id="ecRNome" type="text" maxlength="50" required></label>
+          <label class="ec-campo"><span>CPF ou CNPJ</span><input id="ecRDoc" type="text" inputmode="numeric" maxlength="18" required></label>
+        </div>
+        <div class="ec-linha2">
+          <label class="ec-campo"><span>E-mail <small>(recebe a autorização)</small></span><input id="ecREmail" type="email" maxlength="255" required></label>
+          <label class="ec-campo"><span>Telefone com DDD</span><input id="ecRTel" type="tel" maxlength="16"></label>
+        </div>
+        <div class="ec-linhaEnd">
+          <label class="ec-campo"><span>CEP</span><input id="ecRCep" type="text" inputmode="numeric" maxlength="9" required></label>
+          <label class="ec-campo"><span>Rua</span><input id="ecRRua" type="text" maxlength="50" required></label>
+          <label class="ec-campo"><span>Número</span><input id="ecRNumero" type="text" maxlength="6" required></label>
+        </div>
+        <div class="ec-linhaEnd2">
+          <label class="ec-campo"><span>Complemento</span><input id="ecRCompl" type="text" maxlength="30"></label>
+          <label class="ec-campo"><span>Bairro</span><input id="ecRBairro" type="text" maxlength="30" required></label>
+          <label class="ec-campo"><span>Cidade</span><input id="ecRCidade" type="text" maxlength="30" required></label>
+          <label class="ec-campo"><span>UF</span><input id="ecRUf" type="text" maxlength="2" required></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="ec-grupo">
+        <legend>Devolução</legend>
+        <div class="ec-opcoes" id="ecRMotivos" role="radiogroup" aria-label="Motivo">
+          <% motivos.forEach(function (m) { %>
+            <label class="ec-opcao"><input type="radio" name="ecRMotivo" value="<%= m %>"> <span><%= m %></span></label>
+          <% }) %>
+        </div>
+        <div class="ec-linha2">
+          <div class="ec-campo">
+            <span>Serviço</span>
+            <div class="ec-opcoes" role="radiogroup" aria-label="Serviço">
+              <label class="ec-opcao ec-ativo"><input type="radio" name="ecRServico" value="PAC" checked> <span>PAC reverso</span></label>
+              <label class="ec-opcao"><input type="radio" name="ecRServico" value="SEDEX"> <span>SEDEX reverso</span></label>
+            </div>
+          </div>
+          <label class="ec-campo"><span>Cliente pode postar por <small>(dias, até <%= validadeMax %>)</small></span><input id="ecRDias" type="number" min="1" max="<%= validadeMax %>" value="<%= validadePadrao %>"></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="ec-grupo">
+        <legend>Pacote <small>(previsto: a agência confere)</small></legend>
+        <div class="ec-linha4">
+          <label class="ec-campo"><span>Peso <small>(g)</small></span><input id="ecRPeso" type="text" inputmode="numeric" required></label>
+          <label class="ec-campo"><span>Altura <small>(cm)</small></span><input id="ecRAlt" type="text" inputmode="decimal" required></label>
+          <label class="ec-campo"><span>Largura <small>(cm)</small></span><input id="ecRLarg" type="text" inputmode="decimal" required></label>
+          <label class="ec-campo"><span>Comprim. <small>(cm)</small></span><input id="ecRComp" type="text" inputmode="decimal" required></label>
+        </div>
+        <div class="ec-linhaItem">
+          <label class="ec-campo"><span>Conteúdo</span><input id="ecRConteudo" type="text" maxlength="60" value="Bonés personalizados"></label>
+          <label class="ec-campo"><span>Qtd.</span><input id="ecRQtd" type="number" min="1" value="1"></label>
+          <label class="ec-campo"><span>Valor total <small>(R$)</small></span><input id="ecRValor" type="text" inputmode="decimal" required></label>
+        </div>
+      </fieldset>
+
+      <div class="ec-linha4 ec-linha3">
+        <label class="ec-campo"><span>Pedido</span><input id="ecRPedido" type="text" maxlength="25"></label>
+        <label class="ec-campo"><span>Ticket <small>(opcional)</small></span><input id="ecRTicket" type="text" maxlength="12" placeholder="T00950"></label>
+        <label class="ec-campo"><span>Observação <small>(sai na etiqueta)</small></span><input id="ecRObs" type="text" maxlength="50"></label>
+      </div>
+
+      <p class="ec-erro" id="ecRErro" role="alert" style="display:none"></p>
+
+      <div class="ec-revisao" id="ecRRevisao" hidden>
+        <h3 class="ec-h3">Confira antes de gerar</h3>
+        <dl class="ec-resumo" id="ecRResumo"></dl>
+        <p class="ec-dica ec-dicaSolta">Ao gerar, os Correios mandam a autorização ao e-mail do cliente. Dá para cancelar enquanto ele não postar.</p>
+      </div>
+
+      <div class="ec-acoes">
+        <button type="submit" class="ec-botao" id="ecRRevisar">Revisar</button>
+        <button type="button" class="ec-botao" id="ecRGerar" hidden>Gerar autorização</button>
+        <button type="button" class="ec-secundario" id="ecRVoltar" hidden>Corrigir</button>
+      </div>
+      <div class="ec-sucesso" id="ecRSucesso" role="status" hidden></div>
+    </form>
+
+    <section class="ec-lista" aria-labelledby="ecRListaTitulo">
+      <div class="ec-topo">
+        <h2 class="ec-h2" id="ecRListaTitulo">Autorizações geradas</h2>
+        <div class="ec-atalhos" role="group" aria-label="Período">
+          <button type="button" class="ec-atalho" data-dias="30" aria-pressed="true">30 dias</button>
+          <button type="button" class="ec-atalho" data-dias="90" aria-pressed="false">90 dias</button>
+          <button type="button" class="ec-atalho" data-dias="365" aria-pressed="false">1 ano</button>
+        </div>
+      </div>
+      <p class="ec-aviso" id="ecRAviso" style="display:none"></p>
+      <div class="ec-tabela">
+        <table>
+          <thead>
+            <tr><th>Cliente</th><th>Autorização</th><th>Validade</th><th>Situação</th><th>Gerada por</th><th><span class="ec-sr">Ações</span></th></tr>
+          </thead>
+          <tbody id="ecRCorpo"><tr><td colspan="6" class="ec-vazio">Carregando…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="ec-modal" id="ecRModal" hidden>
+    <div class="ec-modalCaixa" role="dialog" aria-modal="true" aria-labelledby="ecRModalTitulo">
+      <div class="ec-modalTopo">
+        <h2 id="ecRModalTitulo" class="ec-h2">Devolução</h2>
+        <button type="button" class="ec-fechar" id="ecRModalFechar" aria-label="Fechar">✕</button>
+      </div>
+      <div id="ecRModalCorpo" class="ec-consulta"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<script src="/js/emissao-correios-reversa.js?v=<%= appVersion %>"></script>
+</body>
+</html>
